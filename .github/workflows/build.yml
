@@ -1,0 +1,38 @@
+name: Unity Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-android:
+    name: Build Android ARM64 APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Build Android APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          unityVersion: 6000.0.32f1
+          targetPlatform: Android
+          androidArchitecture: ARM64
+          androidAppBundle: false
+          buildName: WarnetTycoon3D
+          buildPath: build
+          outputPath: build/Android
+          allowDirtyBuild: true
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WarnetTycoon3D-Android-ARM64
+          path: build/Android/**/*.apk
+          if-no-files-found: error
