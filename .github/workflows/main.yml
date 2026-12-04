@@ -1,35 +1,17 @@
-name: Unity Android APK
+name: Get Unity Activation File
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
 
 jobs:
-  build-android:
+  request-activation:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: game-ci/unity-request-activation-file@v2
         with:
-          lfs: true
-
-      - uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: .
           unityVersion: 6000.0.32f1
-          targetPlatform: Android
-          androidArchitecture: ARM64
-          androidAppBundle: false
-          buildName: WarnetTycoon3D
-          buildPath: build
-          outputPath: build/Android
-
       - uses: actions/upload-artifact@v4
         with:
-          name: WarnetTycoon3D-APK
-          path: build/Android/**/*.apk
+          name: UnityActivationFile
+          path: "*.alf"
