@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function ownsUser(uid) { return signedIn() && request.auth.uid == uid; }
+    function validSave() {
+      return request.resource.data.keys().hasOnly(['payload'])
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 900000;
+    }
+
+    // Profile and progress are strictly scoped to the authenticated UID. Clients cannot assign roles.
+    match /users/{uid} {
+      allow read: if ownsUser(uid);
+      allow create, update: if ownsUser(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'createdAt', 'updatedAt'])
+        && !request.resource.data.keys().hasAny(['role', 'admin', 'disabled']);
+      allow delete: if false;
+
+      match /gameSaves/{saveId} {
+        allow read: if ownsUser(uid);
+        allow create, update: if ownsUser(uid) && validSave();
+        allow delete: if false;
+      }
+    }
+
+    // Admin/player listings, account management, role grants, and audit records are server-only.
+    match /adminData/{document=**} { allow read, write: if false; }
+    match /auditLogs/{document=**} { allow read, write: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
